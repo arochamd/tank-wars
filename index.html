@@ -152,6 +152,16 @@
   .modelo.bloqueado{opacity:.4;cursor:default}
   .modelo.trancado{opacity:.55;background:#1a1230;border:2px dashed #4a4066;color:#8d7fb0}
   .modelo.trancado small{color:#6f6390}
+  /* menu mais limpo: detalhes (descrição, armas, planeta) só aparecem no item escolhido */
+  .home-bt{margin:0 0 10px;padding:6px 12px}
+  .modelo small,.modelo .fichas,.planeta small{display:none}
+  .modelo.sel small,.modelo.sel .fichas,.planeta.sel small{display:block}
+  .modelo.sel .fichas{display:flex}
+  .modelo.trancado small{display:block}
+  .modelo{padding:6px 10px;font-size:13px}
+  .numeros{margin-top:3px}
+  .planeta{width:auto;padding:6px 10px}
+  .nivel{font-size:10px;padding:4px 6px}
   .aviso-progresso{font-size:12px;color:#b9a7e0;margin:0 0 12px;font-style:italic}
   .recado-ia{margin-bottom:8px}
   .trocar{font-size:11px;padding:5px 9px;background:#0e0620;border:1px dashed #8d7fb0;color:#c9bce8;width:100%}
@@ -585,6 +595,7 @@
 
   <div class="aviso" id="selecao">
     <div style="width:100%">
+      <button class="sandbox-btn home-bt" id="selHome">🏠 INÍCIO</button>
       <h3>ESCOLHAM SEUS TANQUES</h3>
       <div class="planetas-bloco">
         <b class="titulo-mini">🪐 ONDE VAI SER A BATALHA?</b>
@@ -3878,6 +3889,12 @@ document.getElementById('placarVoltar').onclick = ()=>
   document.getElementById('telaPlacar').classList.remove('on');
 document.getElementById('placarZerar').onclick = ()=>{
   vitorias = [0,0,0,0]; guardarVitorias(); montarPlacarVitorias();
+};
+
+document.getElementById('selHome').onclick = ()=>{
+  faseAtual = null; emPartida = false;
+  document.getElementById('selecao').classList.remove('on');
+  document.getElementById('telaInicio').classList.add('on');
 };
 
 document.getElementById('btJogar').onclick = ()=>{
