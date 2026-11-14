@@ -153,7 +153,9 @@
   .modelo.trancado{opacity:.55;background:#1a1230;border:2px dashed #4a4066;color:#8d7fb0}
   .modelo.trancado small{color:#6f6390}
   /* menu mais limpo: detalhes (descrição, armas, planeta) só aparecem no item escolhido */
-  .home-bt{margin:0 0 10px;padding:6px 12px}
+  .home-bt{position:absolute;top:10px;left:10px;z-index:5;margin:0;padding:7px 12px;font-size:13px;
+    border:0;background:rgba(43,35,64,.82);color:#e8e0f5;backdrop-filter:blur(4px)}
+  #selecao{padding-top:52px}
   .modelo small,.modelo .fichas,.planeta small{display:none}
   .modelo.sel small,.modelo.sel .fichas,.planeta.sel small{display:block}
   .modelo.sel .fichas{display:flex}
@@ -308,6 +310,15 @@
     body.celular .creditos{margin-top:12px}
     body.celular .menu-bt{padding:9px 12px}
   }
+
+  /* menus no celular: tudo começa abaixo do relógio; som e tela cheia ficam lado a lado à direita */
+  body.celular:not(.jogando) .aviso{padding-top:calc(env(safe-area-inset-top, 0px) + 52px)}
+  body.celular #selecao{padding-top:calc(env(safe-area-inset-top, 0px) + 52px)}
+  body.celular .home-bt{top:calc(env(safe-area-inset-top, 0px) + 8px);left:max(8px, env(safe-area-inset-left))}
+  body.celular:not(.jogando) .sair-btn.cheia,
+  body.celular:not(.jogando) .sair-btn.audio{top:calc(env(safe-area-inset-top, 0px) + 8px);left:auto}
+  body.celular:not(.jogando) .sair-btn.cheia{right:max(8px, env(safe-area-inset-right))}
+  body.celular:not(.jogando) .sair-btn.audio{right:calc(max(8px, env(safe-area-inset-right)) + 48px)}
 
   /* botões do canto, menores */
   body.celular .sair-btn{font-size:16px;padding:6px 8px;top:6px;left:max(6px, env(safe-area-inset-left))}
