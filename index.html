@@ -164,6 +164,12 @@
   .numeros{margin-top:3px}
   .planeta{width:auto;padding:6px 10px}
   .nivel{font-size:10px;padding:4px 6px}
+  #selecao.arcade-sel .planetas-bloco,#selecao.arcade-sel .quantos,#selecao.arcade-sel .modos,
+  #selecao.arcade-sel #modosAtivos,#selecao.arcade-sel .linha-niveis,#selecao.arcade-sel #progressoTanques{display:none}
+  #arcadeHud{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:6;display:none;
+    pointer-events:none;font-family:'Bungee',cursive;font-size:12px;letter-spacing:.5px;color:#fff3c4;
+    background:rgba(18,10,38,.78);border:2px solid #ffd93d;border-radius:999px;padding:4px 14px;white-space:nowrap}
+  body.jogando #arcadeHud.on{display:block}
   .aviso-progresso{font-size:12px;color:#b9a7e0;margin:0 0 12px;font-style:italic}
   .recado-ia{margin-bottom:8px}
   .trocar{font-size:11px;padding:5px 9px;background:#0e0620;border:1px dashed #8d7fb0;color:#c9bce8;width:100%}
@@ -407,6 +413,7 @@
   <button class="sair-btn" id="encerrar" title="Voltar ao início">🏠</button>
   <button class="sair-btn cheia" id="btCheia" title="Tela cheia (F)">⛶</button>
   <button class="sair-btn audio" id="btSom" title="Som (tecla M)">🔊</button>
+  <div id="arcadeHud"></div>
   <div class="sandbar" id="sandbar">
     <button data-sb="caixa"   title="Soltar uma caixa">🎁</button>
     <button data-sb="terreno" title="Novo terreno">⛰️</button>
@@ -592,6 +599,7 @@
       <p class="subtitulo">14 tanques · 33 armas · 6 planetas · até 4 jogadores</p>
       <button class="jogarzao" id="btJogar">JOGAR</button>
       <div class="menu-botoes">
+        <button class="menu-bt" id="btArcade">🕹️ ARCADE</button>
         <button class="menu-bt" id="btRapida">🎲 PARTIDA RÁPIDA</button>
         <button class="menu-bt" id="btFasesInicio">🗺️ CAMPANHA</button>
         <button class="menu-bt" id="btAjuda">📖 COMO JOGAR</button>
@@ -607,7 +615,7 @@
   <div class="aviso" id="selecao">
     <div style="width:100%">
       <button class="sandbox-btn home-bt" id="selHome">🏠 INÍCIO</button>
-      <h3>ESCOLHAM SEUS TANQUES</h3>
+      <h3 id="selTitulo">ESCOLHAM SEUS TANQUES</h3>
       <div class="planetas-bloco">
         <b class="titulo-mini">🪐 ONDE VAI SER A BATALHA?</b>
         <div id="planetas"></div>
@@ -633,6 +641,8 @@
     <div>
       <h3 id="avisoTxt">Vitória!</h3>
       <button class="fogo" id="reiniciar" style="padding:12px 26px">JOGAR DE NOVO</button>
+      <button class="fogo" id="arcadeProx" style="padding:12px 26px;display:none">PRÓXIMA ▶</button>
+      <button class="sandbox-btn" id="arcadeInicio" style="display:none;margin:12px auto 0">🏠 INÍCIO</button>
     </div>
   </div>
 </div>
@@ -750,6 +760,7 @@ const CARGAS = [
   { tipo:"jerico",  chance:.05, valor:1,  aviso:"🚀 ACHOU O JERICÓ! 🚀", cor:"#ff6bd6" },
   { tipo:"municao", chance:.30, valor:3,  aviso:"MUNIÇÃO EXTRA!",   cor:"#ffb03a" }
 ];
+const CARGA_MELHORIA = { tipo:"melhoria", aviso:"⭐ MELHORIA PARA O TANQUE!", cor:"#ffd93d" };
 let CHANCE_DE_CAIXA = 1;
 const CAIXA_NORMAL = 1;
 let ventoMult = 1, nukeGarantida = 0;
@@ -1573,7 +1584,8 @@ function sortearCaixa(){
   if(caixas.length >= 2) return;                 // no máximo duas na lua
   if(Math.random() > CHANCE_DE_CAIXA) return;
   let carga;
-  if(Math.random() < nukeGarantida) carga = CARGAS[0];        // fase que chove nuke
+  if(arcade && Math.random() < ARCADE_CHANCE_MELHORIA) carga = CARGA_MELHORIA;   // arcade: caixa que melhora o tanque
+  else if(Math.random() < nukeGarantida) carga = CARGAS[0];        // fase que chove nuke
   else {
     let r = Math.random(), soma = 0; carga = CARGAS[0];
     for(const c of CARGAS){ soma += c.chance; if(r <= soma){ carga = c; break; } }
@@ -1607,6 +1619,7 @@ function passoCaixas(){
           flutuantes.push({x:j.x, y:j.y-70, txt:'☢️ NUKE! ☢️', cor:'#ffe066', vida:1.8, tam:34});
           tremor = Math.max(tremor, 10);
         }
+        else if(c.carga.tipo === 'melhoria') aplicarMelhoria(j);
         else if(c.carga.tipo === 'bombona') j.bombonas += c.carga.valor;
         else if(c.carga.tipo === 'jerico'){
           j.jericos += c.carga.valor;
@@ -1737,7 +1750,7 @@ function atirar(){
     for(let k=0;k<9;k++){
       const mx = L*(0.06 + Math.random()*0.88);
       balas.push({ x:mx, y:-40 - Math.random()*260, vx:(Math.random()-.5)*1.2, vy:1.8,
-                   vx0:0, ventoAcc:0, arma:ARMAS[30], poder:j.modelo.dano * (hackeado?2.5:1),
+                   vx0:0, ventoAcc:0, arma:ARMAS[30], poder:j.modelo.dano * (hackeado?2.5:1) * (j.bonusDano||1),
                    dono:vez, filhas:true, saiu:true, rastro:[] });
     }
     flutuantes.push({x:L/2, y:A*0.3, txt:'☄️ METEOROS!', cor:'#ff8c42', vida:1.8, tam:44});
@@ -1764,7 +1777,7 @@ function atirar(){
     y: j.y - 30 - Math.sin(a)*38,
     vx: Math.cos(a)*v*j.dir, vy: -Math.sin(a)*v,
     vx0: Math.cos(a)*v*j.dir, ventoAcc: 0,
-    arma: ARMAS[armaSel], poder: j.modelo.dano * (hackeado ? 2.5 : 1), dono: vez, dividiu:false, rastro:[]
+    arma: ARMAS[armaSel], poder: j.modelo.dano * (hackeado ? 2.5 : 1) * ((jogadores[vez]&&jogadores[vez].bonusDano)||1), dono: vez, dividiu:false, rastro:[]
   };
   if(sandbox || sandboxBeta){ /* a arma escolhida continua selecionada */ }
   else if(ARMAS[armaSel].especial && j.bombonas<=0) armaSel = arsenalDe(j)[0];
@@ -2050,6 +2063,11 @@ function terminarPartida(){
   fase = 'fim';
   const restantes = vivos();
   const vencedor = restantes.length === 1 ? restantes[0] : null;   // null = empate
+  if(arcade){ fimDaRodada(vencedor); return; }
+  document.getElementById('reiniciar').style.display = '';          // fora do arcade: botões de sempre
+  { const t = document.getElementById('avisoTxt'); t.style.fontSize = ''; t.style.whiteSpace = ''; }
+  document.getElementById('arcadeProx').style.display = 'none';
+  document.getElementById('arcadeInicio').style.display = 'none';
 
   const nomeDe = j => j.ia !== null
     ? `CPU ${NIVEIS[j.ia].nome} (${j.modelo.nome})`
@@ -2115,6 +2133,7 @@ function encerrarTurno(){
     atualizarPainel();
     return;
   }
+  if(arcade) arcade.turnos++;
   if(vivos().length <= 1){ terminarPartida(); return; }
 
   jogadores[vez].ang = angulo; jogadores[vez].pot = potencia; jogadores[vez].arma = armaSel;
@@ -2703,6 +2722,10 @@ function desenharCaixa(c){
     ctx.strokeStyle='#ffe066'; ctx.lineWidth=1.5;              // caixa da nuke brilha
     ctx.strokeRect(-15,-15,30,30);
   }
+  else if(c.carga.tipo==='melhoria'){
+    ctx.font='bold 20px sans-serif'; ctx.textAlign='center'; ctx.fillText('★', 0, 7);
+    ctx.strokeStyle='#ffd93d'; ctx.lineWidth=1.5; ctx.strokeRect(-15,-15,30,30);
+  }
   else if(c.carga.tipo==='vida'){ ctx.fillRect(-3,-9,6,18); ctx.fillRect(-9,-3,18,6); }
   else { ctx.beginPath(); ctx.arc(0,1,7,0,7); ctx.fill();
          ctx.strokeStyle=c.carga.cor; ctx.lineWidth=2;
@@ -3241,6 +3264,16 @@ function cancelarSaida(){
   botaoSair.classList.remove('confirmando');
 }
 function encerrarPartida(){
+  if(arcade){                         // sair no meio da corrida encerra a corrida
+    emPartida = false; mostrarInterface();
+    fase = 'fim'; iaOcupada = false; iaAtuando = false;
+    balas = []; bala = null; minas = []; pocas = []; caixas = [];
+    document.getElementById('aviso').classList.remove('on');
+    document.getElementById('atirar').disabled = false;
+    guardarRecordeArcade(); arcade = null; atualizarHudArcade();
+    document.getElementById('telaInicio').classList.add('on');
+    return;
+  }
   emPartida = false; mostrarInterface();
   fase = 'fim';                       // congela tudo, inclusive o computador
   iaOcupada = false; iaAtuando = false;
@@ -3320,6 +3353,7 @@ document.addEventListener('fullscreenchange', ()=>{
 document.getElementById('escudo').onclick = usarEscudo;
 document.getElementById('atirar').onclick = ()=>{ document.body.classList.remove('armas-abertas'); atirar(); };
 document.getElementById('reiniciar').onclick = ()=>{
+  arcadePendente = false;
   emPartida = false; mostrarInterface();
   balas=[];
   document.getElementById('aviso').classList.remove('on');
@@ -3530,10 +3564,14 @@ function montarQuantos(){
 }
 
 function montarSelecao(){
+  document.getElementById('selecao').classList.toggle('arcade-sel', arcadePendente);
+  document.getElementById('selTitulo').textContent = arcadePendente ? '🕹️ ESCOLHA SEU TANQUE' : 'ESCOLHAM SEUS TANQUES';
+  document.getElementById('comecar').textContent = arcadePendente ? 'COMEÇAR ARCADE' : 'COMEÇAR';
   montarQuantos();
   const linha = document.getElementById('escolhas');
   linha.innerHTML = '';
-  for(let i=0;i<numJogadores;i++){
+  const nCols = arcadePendente ? 1 : numJogadores;
+  for(let i=0;i<nCols;i++){
     const col = document.createElement('div');
     col.className = 'coluna';
     col.dataset.quem = i;
@@ -3639,7 +3677,8 @@ function montarSelecao(){
     ? '🔓 todos os tanques liberados'
     : (prox < 0 ? `🏆 você já liberou os ${TANQUES.length} tanques!`
                 : `🔒 ${TANQUES[prox].nome} libera em ${faltamPara(prox)} ${faltamPara(prox)===1?'vitória':'vitórias'}  ·  ${totalVitorias()} até agora`);
-  document.getElementById('comecar').disabled = !podeComecar();
+  document.getElementById('comecar').disabled = arcadePendente
+    ? !(escolha[0]!==null && tanqueLiberado(escolha[0])) : !podeComecar();
   montarPlanetas();
   mostrarModos();
 }
@@ -3654,6 +3693,7 @@ function mostrarModos(){
 }
 
 document.getElementById('comecar').onclick = ()=>{
+  if(arcadePendente){ arcadePendente = false; document.getElementById('selecao').classList.remove('on'); iniciarArcade(); return; }
   aplicarRegras(faseAtual !== null ? FASES[faseAtual] : null);
   for(let i=0;i<numJogadores;i++) if(decideSozinha(i)) escolha[i] = escolherTanqueIA(i);
   document.getElementById('selecao').classList.remove('on');
@@ -3683,7 +3723,7 @@ function montarFases(){
       <small>Inimigo: ${f.inimigo} (${NIVEIS[f.nivel].nome})<br>${f.dica}</small>`;
     if(travada){ b.disabled = true; }
     b.onclick = ()=>{
-      faseAtual = i;
+      faseAtual = i; arcadePendente = false;
       numJogadores = 2;
       const f2 = FASES[i];
       niveis[1]    = f2.nivel;
@@ -3903,12 +3943,13 @@ document.getElementById('placarZerar').onclick = ()=>{
 };
 
 document.getElementById('selHome').onclick = ()=>{
-  faseAtual = null; emPartida = false;
+  faseAtual = null; emPartida = false; arcadePendente = false;
   document.getElementById('selecao').classList.remove('on');
   document.getElementById('telaInicio').classList.add('on');
 };
 
 document.getElementById('btJogar').onclick = ()=>{
+  arcadePendente = false;
   emPartida = false; mostrarInterface();
   ligarAudio();                                   // o som só pode ligar depois de um clique
   som('caixa');
@@ -3939,6 +3980,185 @@ btHack.onclick = ()=>{
   btHack.textContent = '💀 HACKEADO: ' + (hackeado ? 'ON' : 'OFF');
   btHack.classList.toggle('on', hackeado);
   mostrarModos();
+};
+
+
+/* =========================================================
+   MODO ARCADE
+   Uma corrida de rodadas contra a CPU, cada uma mais difícil.
+   3 vidas. Empate repete a rodada. A cada 5 rodadas tem chefe.
+   O tanque é o mesmo a corrida toda; caixas ⭐ melhoram o tanque.
+   ========================================================= */
+let arcade = null;               // null = fora do modo arcade
+let arcadePendente = false;      // true = escolhendo o tanque pra começar
+let arcadeAcao = null;           // o que o botão do aviso faz agora
+const ARCADE_VIDAS = 3, ARCADE_VIDAS_MAX = 5;
+const ARCADE_CHANCE_MELHORIA = 0.35;      // chance de uma caixa ser de melhoria
+const MELHORIAS = [
+  { chave:'vida', valor:15,   texto:'+15 DE VIDA'        },
+  { chave:'comb', valor:20,   texto:'+20 DE COMBUSTÍVEL' },
+  { chave:'dano', valor:0.08, texto:'+8% DE DANO'        }
+];
+
+// Tudo que muda de uma rodada pra outra sai desta função.
+function configurarRodada(n){
+  const chefe = n % 5 === 0;
+  const numChefe = Math.floor(n / 5);
+  let nivel = n <= 2 ? 0 : n <= 5 ? 1 : n <= 9 ? 2 : 3;
+  let vidaMult = 1 + Math.max(0, n - 10) * 0.04;
+  let danoMult = 1;
+  if(chefe){
+    nivel = Math.min(3, 1 + numChefe);              // chefe 1: Difícil · chefe 2 em diante: Mestre
+    vidaMult = 1.5 + 0.3 * (numChefe - 1);          // cada chefe tem mais vida...
+    danoMult = 1 + 0.1 * numChefe;                  // ...e bate mais forte
+  }
+  return {
+    n, chefe, nivel, vidaMult, danoMult,
+    vento: Math.min(1.8, 1 + n * 0.05),
+    planeta: -1                                     // sorteado em comecarRodada (não repete o anterior)
+  };
+}
+
+function iniciarArcade(){
+  arcade = { rodada:1, vidas:ARCADE_VIDAS, pontos:0, combo:0, tanque:escolha[0], turnos:0,
+             ultimoPlaneta:-1, melhorias:{ vida:0, comb:0, dano:0 } };
+  comecarRodada();
+}
+
+function comecarRodada(){
+  const cfg = configurarRodada(arcade.rodada);
+  arcade.cfg = cfg; arcade.turnos = 0;
+  // planeta sorteado, diferente do último
+  let pl; do { pl = Math.floor(Math.random()*PLANETAS.length); } while(PLANETAS.length > 1 && pl === arcade.ultimoPlaneta);
+  arcade.ultimoPlaneta = pl; planetaAtual = pl;
+
+  faseAtual = null; sandbox = false; hackeado = false; sandboxBeta = false;
+  numJogadores = 2;
+  niveis = [null, cfg.nivel, null, null];
+  euEscolho = [false,false,false,false];
+  if(cores[1] === cores[0]) cores[1] = (cores[0] + 1) % CORES.length;
+  escolha[0] = arcade.tanque; escolha[1] = null;
+  escolha[1] = escolherTanqueIA(1);                 // CPU esperta escolhe o tanque que contra-ataca o seu
+  aplicarRegras({ vento:cfg.vento, grav:1, caixas:1, nuke:0 });
+
+  emPartida = true; mostrarInterface();
+  novoJogo();
+
+  // melhorias da corrida valem para o seu tanque; chefe e rodadas avançadas deixam a CPU mais forte
+  const eu = jogadores[0], cpu = jogadores[1], mel = arcade.melhorias;
+  eu.vidaMax += mel.vida; eu.vida = eu.vidaMax;
+  eu.combMax += mel.comb; eu.comb = eu.combMax;
+  eu.bonusDano = 1 + mel.dano;
+  cpu.vidaMax = Math.round(cpu.vidaMax * cfg.vidaMult); cpu.vida = cpu.vidaMax;
+  cpu.bonusDano = cfg.danoMult;
+  montarPlacar(); atualizarPainel(); atualizarHudArcade();
+
+  document.getElementById('arcadeProx').style.display = 'none';
+  document.getElementById('arcadeInicio').style.display = 'none';
+  document.getElementById('reiniciar').style.display = '';
+  avisar(cfg.chefe ? `👑 CHEFE! RODADA ${cfg.n}` : `RODADA ${cfg.n}  ·  ${planeta().icone} ${planeta().nome.toUpperCase()}`);
+  if(cfg.chefe){
+    flutuantes.push({x:L/2, y:A*0.35, txt:'👑 CHEFE 👑', cor:'#ffd93d', vida:2.2, tam:52});
+    tremor = 16;
+  }
+}
+
+function aplicarMelhoria(j){
+  const m = MELHORIAS[Math.floor(Math.random()*MELHORIAS.length)];
+  const minha = arcade && j === jogadores[0];       // só a sua melhoria fica pra próximas rodadas
+  if(m.chave === 'vida'){ j.vidaMax += m.valor; j.vida += m.valor; if(minha) arcade.melhorias.vida += m.valor; }
+  if(m.chave === 'comb'){ j.combMax += m.valor; j.comb = Math.min(j.combMax, j.comb + m.valor); if(minha) arcade.melhorias.comb += m.valor; }
+  if(m.chave === 'dano'){ j.bonusDano = (j.bonusDano||1) + m.valor; if(minha) arcade.melhorias.dano += m.valor; }
+  flutuantes.push({x:j.x, y:j.y-70, txt:'⭐ '+m.texto, cor:'#ffd93d', vida:1.8, tam:24});
+}
+
+function pontosDaRodada(vencedor){
+  const cfg = arcade.cfg;
+  const eu = jogadores[0];
+  const base = PONTOS_POR_NIVEL[cfg.nivel] * 10 + cfg.n * 5;
+  const bonusVida = Math.round(eu.vida / eu.vidaMax * 20);
+  const bonusVel = arcade.turnos <= 8 ? 10 : 0;
+  const bonusChefe = cfg.chefe ? 50 : 0;
+  const mult = 1 + 0.2 * Math.min(5, arcade.combo);      // vitórias seguidas valem mais
+  return Math.round((base + bonusVida + bonusVel + bonusChefe) * mult);
+}
+
+function fimDaRodada(vencedor){
+  const cfg = arcade.cfg;
+  let texto, rotulo, acao, fimDeJogo = false;
+  if(vencedor === jogadores[0]){
+    const pts = pontosDaRodada(vencedor);
+    arcade.pontos += pts; arcade.combo++;
+    let extra = '';
+    if(cfg.chefe && arcade.vidas < ARCADE_VIDAS_MAX){ arcade.vidas++; extra = '  ·  ❤ +1 VIDA'; }
+    texto = `✅ RODADA ${cfg.n} VENCIDA!  +${pts} pts${extra}`;
+    arcade.rodada++; rotulo = `RODADA ${arcade.rodada} ▶`; acao = comecarRodada;
+  } else if(!vencedor){
+    texto = `💥 EMPATE! A rodada ${cfg.n} se repete`;
+    rotulo = 'JOGAR DE NOVO ▶'; acao = comecarRodada;
+  } else {
+    arcade.vidas--; arcade.combo = 0;
+    if(arcade.vidas > 0){
+      texto = `💔 Você perdeu uma vida!  Restam ${arcade.vidas}`;
+      rotulo = 'TENTAR DE NOVO ▶'; acao = comecarRodada;
+    } else {
+      fimDeJogo = true;
+      const rec = guardarRecordeArcade();
+      texto = `💀 GAME OVER\n${arcade.pontos} pts · rodada ${cfg.n}` + (rec ? '\n🏆 NOVO RECORDE!' : '');
+      rotulo = '🕹️ NOVA CORRIDA';
+      acao = ()=>{ arcade = null; atualizarHudArcade(); emPartida = false; mostrarInterface();
+                   document.getElementById('aviso').classList.remove('on');
+                   arcadePendente = true; document.getElementById('selecao').classList.add('on'); montarSelecao(); };
+    }
+  }
+  atualizarHudArcade();
+  const t = document.getElementById('avisoTxt');
+  t.textContent = texto; t.style.whiteSpace = 'pre-line'; t.style.fontSize = 'clamp(18px,4.5vw,30px)';
+  document.getElementById('reiniciar').style.display = 'none';
+  const bProx = document.getElementById('arcadeProx');
+  bProx.textContent = rotulo; bProx.style.display = '';
+  arcadeAcao = acao;
+  document.getElementById('arcadeInicio').style.display = fimDeJogo ? '' : 'none';
+  document.getElementById('aviso').classList.add('on');
+}
+
+function guardarRecordeArcade(){
+  if(!arcade || arcade.pontos <= 0) return false;
+  let ant = 0;
+  try{ const r = JSON.parse(localStorage.getItem('arcadeRecorde')||'null'); if(r) ant = r.pontos; }catch(e){}
+  if(arcade.pontos <= ant) return false;
+  try{ localStorage.setItem('arcadeRecorde', JSON.stringify({ pontos:arcade.pontos, rodada:arcade.cfg?arcade.cfg.n:arcade.rodada,
+        tanque:TANQUES[arcade.tanque].nome, data:Date.now() })); }catch(e){}
+  return true;
+}
+function recordeArcade(){
+  try{ const r = JSON.parse(localStorage.getItem('arcadeRecorde')||'null'); return r; }catch(e){ return null; }
+}
+
+function atualizarHudArcade(){
+  const h = document.getElementById('arcadeHud');
+  if(!arcade){ h.classList.remove('on'); return; }
+  const cheios = '❤'.repeat(Math.max(0,arcade.vidas)), vazios = '🖤'.repeat(Math.max(0, ARCADE_VIDAS - arcade.vidas));
+  const mel = arcade.melhorias, nm = Math.round(mel.vida/15 + mel.comb/20 + mel.dano/0.08);
+  h.textContent = `RODADA ${arcade.cfg ? arcade.cfg.n : arcade.rodada}${arcade.cfg && arcade.cfg.chefe ? ' 👑' : ''} · ${cheios}${vazios} · ${arcade.pontos} pts` + (nm ? ` · ⭐${nm}` : '');
+  h.classList.add('on');
+}
+
+document.getElementById('arcadeProx').onclick = ()=>{ if(arcadeAcao) arcadeAcao(); };
+document.getElementById('arcadeInicio').onclick = ()=>{
+  arcade = null; atualizarHudArcade(); emPartida = false; mostrarInterface();
+  document.getElementById('aviso').classList.remove('on');
+  document.getElementById('telaInicio').classList.add('on');
+};
+document.getElementById('btArcade').onclick = ()=>{
+  ligarAudio(); som('caixa');
+  arcadePendente = true; arcade = null; faseAtual = null;
+  niveis[0] = null; numJogadores = 2;
+  if(escolha[0] === null || !tanqueLiberado(escolha[0])) escolha[0] = 0;
+  emPartida = false; mostrarInterface();
+  document.getElementById('telaInicio').classList.remove('on');
+  document.getElementById('selecao').classList.add('on');
+  montarSelecao();
 };
 
 montarSelecao();
