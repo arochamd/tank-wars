@@ -459,8 +459,8 @@
 
   <div class="aviso" id="telaRanking">
     <div style="width:100%">
-      <h3>🌐 RANKING ONLINE</h3>
-      <p class="dev-txt">Os 10 melhores de todos os jogadores</p>
+      <h3>🌐 RANKING ARCADE</h3>
+      <p class="dev-txt">A melhor corrida do modo ARCADE de cada jogador 🕹️</p>
       <ul class="ranking-lista" id="listaRanking"></ul>
       <p class="dev-erro" id="erroRanking"></p>
       <button class="sandbox-btn" id="rankingAtualizar" style="margin-top:12px">🔄 ATUALIZAR</button>
@@ -2022,15 +2022,10 @@ function passoBalas(){
    ========================================================= */
 const SUPABASE_URL = 'https://qaempdksbdvltmydwpfv.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFhZW1wZGtzYmR2bHRteWR3cGZ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMzODAwMzksImV4cCI6MjEwODk1NjAzOX0.nSmzUpKTn0CdIjpIB990-bIUrcxZcZr647ivL9RIq1k';
-// pontos por vitória, de acordo com o adversário mais forte da partida
-const PONTOS_POR_NIVEL = [1, 2, 3, 5];   // Fácil, Normal, Difícil, Mestre
-const PONTOS_CONTRA_HUMANO = 1;
-
-function pontosDaVitoria(){
-  const cpus = jogadores.filter(j => j.ia !== null);
-  if(cpus.length === 0) return PONTOS_CONTRA_HUMANO;
-  return Math.max(...cpus.map(j => PONTOS_POR_NIVEL[j.ia]));
-}
+// O ranking agora é só do modo ARCADE: cada corrida manda a sua pontuação final.
+// Partida normal e campanha NÃO geram pontos no ranking.
+const PONTOS_POR_NIVEL = [1, 2, 3, 5];   // Fácil, Normal, Difícil, Mestre (usado na pontuação do Arcade)
+const ARCADE_PONTOS_MIN = 15;            // menor pontuação possível de uma corrida (1ª rodada vencida)
 
 async function enviarPontuacao(apelido, pontos){
   try{
@@ -2039,20 +2034,22 @@ async function enviarPontuacao(apelido, pontos){
       headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify({ apelido: String(apelido).slice(0, 12).toUpperCase(), pontos })
     });
-    if(r.ok) avisar('+' + pontos + ' PONTOS NO RANKING!');
+    if(r.ok) avisar('🌐 ' + pontos + ' PONTOS NO RANKING!');
     else avisar('PONTOS NÃO ENVIADOS (erro ' + r.status + ')');
   }catch(e){ avisar('PONTOS NÃO ENVIADOS (sem internet)'); }
 }
 
-// junta as linhas por apelido e devolve o top 10
+// melhor corrida de cada apelido, top 10.
+// Linhas antigas (pontos por vitória, menores que ARCADE_PONTOS_MIN) são ignoradas.
 async function buscarRanking(){
-  const r = await fetch(SUPABASE_URL + '/rest/v1/ranking?select=apelido,pontos&limit=2000',
+  const r = await fetch(SUPABASE_URL + '/rest/v1/ranking?select=apelido,pontos&pontos=gte.' + ARCADE_PONTOS_MIN +
+                        '&order=pontos.desc&limit=500',
                         { headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY } });
   if(!r.ok) throw new Error('HTTP ' + r.status);
   const linhas = await r.json();
-  const soma = {};
-  for(const l of linhas) soma[l.apelido] = (soma[l.apelido] || 0) + l.pontos;
-  return Object.entries(soma)
+  const melhor = {};
+  for(const l of linhas) if(!(l.apelido in melhor) || l.pontos > melhor[l.apelido]) melhor[l.apelido] = l.pontos;
+  return Object.entries(melhor)
     .map(([apelido, pontos]) => ({ apelido, pontos }))
     .sort((a, b) => b.pontos - a.pontos)
     .slice(0, 10);
@@ -2080,11 +2077,6 @@ function terminarPartida(){
   const cpus = jogadores.filter(j => j.ia !== null);
   const conta = !!vencedor && vencedor.ia === null
              && cpus.length > 0 && cpus.every(j => j.ia >= NIVEL_MINIMO);
-
-  // pontos do ranking online: qualquer vitória de humano (até contra Fácil)
-  if(vencedor && vencedor.ia === null){
-    enviarPontuacao(nomes[jogadores.indexOf(vencedor)] || 'JOGADOR', pontosDaVitoria());
-  }
 
   let liberou = null;
   if(conta){
@@ -3270,7 +3262,7 @@ function encerrarPartida(){
     balas = []; bala = null; minas = []; pocas = []; caixas = [];
     document.getElementById('aviso').classList.remove('on');
     document.getElementById('atirar').disabled = false;
-    guardarRecordeArcade(); arcade = null; atualizarHudArcade();
+    fecharCorridaArcade(); arcade = null; atualizarHudArcade();
     document.getElementById('telaInicio').classList.add('on');
     return;
   }
@@ -4103,7 +4095,7 @@ function fimDaRodada(vencedor){
       rotulo = 'TENTAR DE NOVO ▶'; acao = comecarRodada;
     } else {
       fimDeJogo = true;
-      const rec = guardarRecordeArcade();
+      const rec = fecharCorridaArcade();
       texto = `💀 GAME OVER\n${arcade.pontos} pts · rodada ${cfg.n}` + (rec ? '\n🏆 NOVO RECORDE!' : '');
       rotulo = '🕹️ NOVA CORRIDA';
       acao = ()=>{ arcade = null; atualizarHudArcade(); emPartida = false; mostrarInterface();
@@ -4120,6 +4112,15 @@ function fimDaRodada(vencedor){
   arcadeAcao = acao;
   document.getElementById('arcadeInicio').style.display = fimDeJogo ? '' : 'none';
   document.getElementById('aviso').classList.add('on');
+}
+
+// fecha a corrida: guarda o recorde local e manda a pontuação para o ranking (uma vez só)
+function fecharCorridaArcade(){
+  if(!arcade || arcade.enviado) return false;
+  arcade.enviado = true;
+  const novo = guardarRecordeArcade();
+  if(arcade.pontos >= ARCADE_PONTOS_MIN) enviarPontuacao(nomes[0] || 'JOGADOR', arcade.pontos);
+  return novo;
 }
 
 function guardarRecordeArcade(){

@@ -133,5 +133,6 @@ Cada passo deixa o jogo jogável. Se algo quebrar, o passo anterior continua val
 
 ## 12. Estado da implementação
 
-Feito: passos 1 a 5 da seção 10 (rodadas, vidas, chefes, melhorias, pontuação, faixa no topo, game over e recorde local).
-Falta: ranking online do Arcade (precisa da coluna `modo` no Supabase, ver seção 7).
+Feito: rodadas, vidas, chefes, melhorias, pontuação, faixa no topo, game over, recorde local e **ranking online**.
+
+Ranking (decisão do Levi, 03/12/2026): o ranking é só do Arcade. Partida normal e campanha não geram pontos. Ao fim da corrida (game over ou saindo no meio) a pontuação final é enviada uma vez; a tela mostra a **melhor corrida** de cada apelido. Não precisou da coluna `modo`: linhas antigas (pontos por vitória, menores que 15) são ignoradas na leitura.
