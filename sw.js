@@ -9,7 +9,7 @@
    Quando mudar algo grande no jogo, aumente o número da VERSAO
    pra jogar fora as cópias velhas.
    ========================================================= */
-const VERSAO = 'tank-wars-v17';
+const VERSAO = 'tank-wars-v19';
 const ARQUIVOS = [
   './',
   './index.html',
@@ -40,6 +40,11 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
 
+  // O ranking online (Supabase) NUNCA passa pelo ajudante: sempre vai direto à internet.
+  // Antes ele guardava cópia do ranking (mostrava lista velha) e, sem rede,
+  // devolvia resposta vazia, o que dava o erro "respondWith received an error".
+  if (e.request.url.includes('supabase.co')) return;
+
   // A página principal (e o próprio index.html) busca primeiro na internet,
   // assim a versão nova aparece logo. Sem internet, usa a cópia guardada.
   const ehPagina = e.request.mode === 'navigate' || /\/(index\.html)?$/.test(new URL(e.request.url).pathname);
@@ -63,7 +68,7 @@ self.addEventListener('fetch', e => {
           if (resp && (resp.ok || resp.type === 'opaque')) caixa.put(e.request, resp.clone());
           return resp;
         })
-        .catch(() => guardado);   // sem internet: fica com o guardado
+        .catch(() => guardado || Response.error());   // sem internet: usa o guardado; sem nada, falha limpo
       return guardado || daInternet;
     })
   );
