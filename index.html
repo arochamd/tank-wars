@@ -184,6 +184,8 @@
     background:linear-gradient(180deg,var(--lava-clara),var(--lava));
     box-shadow:0 8px 0 #8f3410, 0 12px 28px rgba(255,107,44,.35);
     animation:pulsaBotao 1.8s ease-in-out infinite}
+  #btJogar,#btArcade{display:block;width:min(86vw,340px);margin-left:auto;margin-right:auto;padding-left:0;padding-right:0}
+  #btArcade{margin-top:16px}
   .jogarzao:hover{background:linear-gradient(180deg,#ffd06a,#ff7d3f);transform:translateY(-2px)}
   .jogarzao:active{transform:translateY(5px);box-shadow:0 3px 0 #8f3410}
   @keyframes pulsaBotao{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
@@ -598,8 +600,8 @@
       <h1 class="titulao gigante">TANK WARS</h1>
       <p class="subtitulo">14 tanques · 33 armas · 6 planetas · até 4 jogadores</p>
       <button class="jogarzao" id="btJogar">JOGAR</button>
+      <button class="jogarzao" id="btArcade">ARCADE</button>
       <div class="menu-botoes">
-        <button class="menu-bt" id="btArcade">🕹️ ARCADE</button>
         <button class="menu-bt" id="btRapida">🎲 PARTIDA RÁPIDA</button>
         <button class="menu-bt" id="btFasesInicio">🗺️ CAMPANHA</button>
         <button class="menu-bt" id="btAjuda">📖 COMO JOGAR</button>
