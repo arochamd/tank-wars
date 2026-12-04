@@ -79,7 +79,8 @@
   /* estas duas telas abrem POR CIMA da tela de escolha.
      Sem isto elas abriam atrás dela e pareciam não funcionar. */
   #telaDev.on, #telaFases.on, #telaAjuda.on,
-  #telaPlacar.on, #telaCreditos.on, #telaSuporte.on, #telaRanking.on{z-index:45}
+  #telaPlacar.on, #telaCreditos.on, #telaSuporte.on, #telaRanking.on, #telaConquistas.on{z-index:45}
+  #telaLoja.on{z-index:46}
   .adversario{margin-bottom:16px}
   .adversario b{font-family:'Bungee',cursive;font-size:11px;color:#b9a7e0;letter-spacing:1px;display:block;margin-bottom:7px}
   .linha-niveis{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:9px}
@@ -135,6 +136,34 @@
   .dev-senha{font-family:inherit;font-size:16px;color:#fff;background:#0e0620;border:2px solid #8d7fb0;
     border-radius:8px;padding:8px 12px;width:min(260px,80%);text-align:center}
   .dev-senha:focus{outline:none;border-color:#ffd93d}
+  #telaLoja,#telaConquistas{background:rgba(14,6,32,.97)}
+  .loja-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .loja-topo .fogo{padding:9px 18px;font-size:14px}
+  .loja-moedas{font-family:'Bungee',cursive;font-size:20px;color:#ffe066}
+  body.celular #telaLoja,body.celular #telaConquistas{padding-top:calc(env(safe-area-inset-top, 0px) + 50px)}
+  body.celular .loja-item{padding:6px 4px}
+  body.celular .loja-item small{display:none}
+  body.celular .loja-itens{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+  .loja-itens{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:6px}
+  .loja-item{display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center;padding:10px 8px;
+    background:#241443;border:2px solid #5b3fa8;border-radius:12px;color:#fff;cursor:pointer}
+  .loja-item:hover:not(:disabled){background:#3a2270;border-color:#ffd93d}
+  .loja-item:disabled{opacity:.45;cursor:not-allowed}
+  .loja-item .li-nome{font-weight:900;font-size:14px}
+  .loja-item small{color:#c9bce8;font-size:11px}
+  .loja-item .li-preco{font-family:'Bungee',cursive;font-size:14px;color:#ffe066;margin-top:2px}
+  .conq-lista{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .conq-lista li{display:flex;gap:12px;align-items:center;text-align:left;background:#241443;border-radius:12px;padding:9px 14px}
+  .conq-lista li.trancada{opacity:.55}
+  .conq-lista li.feita{border:2px solid #ffd93d}
+  .conq-lista .cq-ic{font-size:26px;width:34px;text-align:center}
+  .conq-lista .cq-tx{display:flex;flex-direction:column}
+  .conq-lista b{font-family:'Bungee',cursive;font-size:13px;letter-spacing:.5px}
+  .conq-lista small{color:#c9bce8;font-size:12px}
+  #toastConq{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:90;display:none;pointer-events:none;
+    font-family:'Bungee',cursive;font-size:13px;color:#3b1206;background:linear-gradient(180deg,#ffe066,#ffb02e);
+    border-radius:999px;padding:8px 18px;box-shadow:0 6px 20px rgba(0,0,0,.45);white-space:nowrap}
+  #toastConq.on{display:block}
   .nome-input:focus{outline:none;border-style:solid;background:#180a30}
   .paleta{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:9px}
   .cor{width:26px;height:26px;padding:0;border-radius:8px;border:3px solid transparent}
@@ -463,6 +492,30 @@
     </div>
   </div>
 
+  <div class="aviso" id="telaLoja">
+    <div style="width:100%;max-width:560px;margin:0 auto">
+      <h3 style="margin-bottom:6px">🛒 LOJA</h3>
+      <div class="loja-topo">
+        <span class="loja-moedas" id="lojaMoedas"></span>
+        <button class="fogo" id="lojaProx">PRÓXIMA ▶</button>
+      </div>
+      <p class="dev-txt" id="lojaMsg" style="min-height:18px;margin:6px 0"></p>
+      <div class="loja-itens" id="lojaItens"></div>
+      <button class="sandbox-btn" id="lojaSair" style="margin:12px auto 0;display:block">🏠 SAIR DA CORRIDA</button>
+    </div>
+  </div>
+
+  <div class="aviso" id="telaConquistas">
+    <div style="width:100%;max-width:560px;margin:0 auto">
+      <h3>🏅 CONQUISTAS</h3>
+      <p class="dev-txt" id="conqContagem"></p>
+      <ul class="conq-lista" id="listaConquistas"></ul>
+      <button class="sandbox-btn" id="conqVoltar" style="margin-top:12px">← VOLTAR</button>
+    </div>
+  </div>
+
+  <div id="toastConq"></div>
+
   <div class="aviso" id="telaRanking">
     <div style="width:100%">
       <h3>🌐 RANKING ARCADE</h3>
@@ -613,6 +666,8 @@
       <button class="jogarzao" id="btJogar">JOGAR</button>
       <button class="jogarzao" id="btArcade">ARCADE</button>
       <div class="menu-botoes">
+        <button class="menu-bt" id="btHardcore">☠️ HARDCORE</button>
+        <button class="menu-bt" id="btConquistas">🏅 CONQUISTAS</button>
         <button class="menu-bt" id="btRapida">🎲 PARTIDA RÁPIDA</button>
         <button class="menu-bt" id="btFasesInicio">🗺️ CAMPANHA</button>
         <button class="menu-bt" id="btAjuda">📖 COMO JOGAR</button>
@@ -3573,8 +3628,8 @@ function montarQuantos(){
 
 function montarSelecao(){
   document.getElementById('selecao').classList.toggle('arcade-sel', arcadePendente);
-  document.getElementById('selTitulo').textContent = arcadePendente ? '🕹️ ESCOLHA SEU TANQUE' : 'ESCOLHAM SEUS TANQUES';
-  document.getElementById('comecar').textContent = arcadePendente ? 'COMEÇAR ARCADE' : 'COMEÇAR';
+  document.getElementById('selTitulo').textContent = arcadePendente ? (arcadeHardcore ? '☠️ HARDCORE: ESCOLHA SEU TANQUE' : '🕹️ ESCOLHA SEU TANQUE') : 'ESCOLHAM SEUS TANQUES';
+  document.getElementById('comecar').textContent = arcadePendente ? (arcadeHardcore ? 'COMEÇAR HARDCORE' : 'COMEÇAR ARCADE') : 'COMEÇAR';
   montarQuantos();
   const linha = document.getElementById('escolhas');
   linha.innerHTML = '';
@@ -4024,16 +4079,20 @@ btHack.onclick = ()=>{
 
 
 /* =========================================================
-   MODO ARCADE
+   MODO ARCADE  (e HARDCORE)
    Uma corrida de rodadas contra a CPU, cada uma mais difícil.
-   3 vidas. Empate repete a rodada. A cada 5 rodadas tem chefe.
-   O tanque é o mesmo a corrida toda; caixas ⭐ melhoram o tanque.
+   ARCADE: 3 vidas, empate repete a rodada, chefe a cada 5 rodadas (+1 vida).
+   HARDCORE: 1 vida só, dificuldade sobe mais rápido, pontos x2, sem ranking online.
+   Mesmo tanque a corrida toda. Entre as rodadas tem LOJA (moedas 🪙).
+   Caixas ⭐ melhoram o tanque. Conquistas 🏅 ficam salvas no aparelho.
    ========================================================= */
 let arcade = null;               // null = fora do modo arcade
 let arcadePendente = false;      // true = escolhendo o tanque pra começar
+let arcadeHardcore = false;      // true = a corrida que vai começar (ou está rolando) é HARDCORE
 let arcadeAcao = null;           // o que o botão do aviso faz agora
 const ARCADE_VIDAS = 3, ARCADE_VIDAS_MAX = 5;
 const ARCADE_CHANCE_MELHORIA = 0.35;      // chance de uma caixa ser de melhoria
+const HARDCORE_MULT_PONTOS = 2;
 const MELHORIAS = [
   { chave:'vida', valor:15,   texto:'+15 DE VIDA'        },
   { chave:'comb', valor:20,   texto:'+20 DE COMBUSTÍVEL' },
@@ -4041,32 +4100,41 @@ const MELHORIAS = [
 ];
 
 // Tudo que muda de uma rodada pra outra sai desta função.
-function configurarRodada(n){
+function configurarRodada(n, hard){
   const chefe = n % 5 === 0;
   const numChefe = Math.floor(n / 5);
   let nivel = n <= 2 ? 0 : n <= 5 ? 1 : n <= 9 ? 2 : 3;
   let vidaMult = 1 + Math.max(0, n - 10) * 0.04;
   let danoMult = 1;
+  if(hard){                                       // hardcore: começa em Normal e sobe depressa
+    nivel = n <= 1 ? 1 : n <= 3 ? 2 : 3;
+    vidaMult = 1 + (n - 1) * 0.06;
+    danoMult = 1 + (n - 1) * 0.03;
+  }
   if(chefe){
     nivel = Math.min(3, 1 + numChefe);              // chefe 1: Difícil · chefe 2 em diante: Mestre
-    vidaMult = 1.5 + 0.3 * (numChefe - 1);          // cada chefe tem mais vida...
-    danoMult = 1 + 0.1 * numChefe;                  // ...e bate mais forte
+    if(hard) nivel = 3;
+    vidaMult = (1.5 + 0.3 * (numChefe - 1)) * (hard ? 1 + (n - 1) * 0.03 : 1);   // cada chefe tem mais vida...
+    danoMult = (1 + 0.1 * numChefe) * (hard ? 1 + (n - 1) * 0.02 : 1);           // ...e bate mais forte
   }
   return {
-    n, chefe, nivel, vidaMult, danoMult,
-    vento: Math.min(1.8, 1 + n * 0.05),
+    n, chefe, nivel, vidaMult, danoMult, hard: !!hard,
+    vento: Math.min(1.8, 1 + n * (hard ? 0.07 : 0.05)),
     planeta: -1                                     // sorteado em comecarRodada (não repete o anterior)
   };
 }
 
 function iniciarArcade(){
-  arcade = { rodada:1, vidas:ARCADE_VIDAS, pontos:0, combo:0, tanque:escolha[0], turnos:0,
+  arcade = { rodada:1, vidas: arcadeHardcore ? 1 : ARCADE_VIDAS, pontos:0, combo:0, tanque:escolha[0], turnos:0,
+             hardcore: arcadeHardcore, moedas:0, estrelas:0, compras:0,
+             prox:{ escudos:0, nukes:0, bombonas:0 },       // itens da loja pra usar na próxima rodada
              ultimoPlaneta:-1, melhorias:{ vida:0, comb:0, dano:0 } };
   comecarRodada();
 }
 
 function comecarRodada(){
-  const cfg = configurarRodada(arcade.rodada);
+  document.getElementById('telaLoja').classList.remove('on');
+  const cfg = configurarRodada(arcade.rodada, arcade.hardcore);
   arcade.cfg = cfg; arcade.turnos = 0;
   // planeta sorteado, diferente do último
   let pl; do { pl = Math.floor(Math.random()*PLANETAS.length); } while(PLANETAS.length > 1 && pl === arcade.ultimoPlaneta);
@@ -4089,6 +4157,7 @@ function comecarRodada(){
   eu.vidaMax += mel.vida; eu.vida = eu.vidaMax;
   eu.combMax += mel.comb; eu.comb = eu.combMax;
   eu.bonusDano = 1 + mel.dano;
+  eu.escudos += arcade.prox.escudos; eu.nukes += arcade.prox.nukes; eu.bombonas += arcade.prox.bombonas;
   cpu.vidaMax = Math.round(cpu.vidaMax * cfg.vidaMult); cpu.vida = cpu.vidaMax;
   cpu.bonusDano = cfg.danoMult;
   montarPlacar(); atualizarPainel(); atualizarHudArcade();
@@ -4110,6 +4179,7 @@ function aplicarMelhoria(j){
   if(m.chave === 'comb'){ j.combMax += m.valor; j.comb = Math.min(j.combMax, j.comb + m.valor); if(minha) arcade.melhorias.comb += m.valor; }
   if(m.chave === 'dano'){ j.bonusDano = (j.bonusDano||1) + m.valor; if(minha) arcade.melhorias.dano += m.valor; }
   flutuantes.push({x:j.x, y:j.y-70, txt:'⭐ '+m.texto, cor:'#ffd93d', vida:1.8, tam:24});
+  if(minha){ arcade.estrelas++; if(arcade.estrelas >= 3) desbloquear('estrelas'); }
 }
 
 function pontosDaRodada(vencedor){
@@ -4120,7 +4190,7 @@ function pontosDaRodada(vencedor){
   const bonusVel = arcade.turnos <= 8 ? 10 : 0;
   const bonusChefe = cfg.chefe ? 50 : 0;
   const mult = 1 + 0.2 * Math.min(5, arcade.combo);      // vitórias seguidas valem mais
-  return Math.round((base + bonusVida + bonusVel + bonusChefe) * mult);
+  return Math.round((base + bonusVida + bonusVel + bonusChefe) * mult * (arcade.hardcore ? HARDCORE_MULT_PONTOS : 1));
 }
 
 function fimDaRodada(vencedor){
@@ -4128,11 +4198,14 @@ function fimDaRodada(vencedor){
   let texto, rotulo, acao, fimDeJogo = false;
   if(vencedor === jogadores[0]){
     const pts = pontosDaRodada(vencedor);
-    arcade.pontos += pts; arcade.combo++;
+    const moedas = 20 + cfg.n * 5 + (cfg.chefe ? 30 : 0);
+    arcade.pontos += pts; arcade.combo++; arcade.moedas += moedas;
+    arcade.prox = { escudos:0, nukes:0, bombonas:0 };    // itens da loja foram usados nesta rodada
     let extra = '';
-    if(cfg.chefe && arcade.vidas < ARCADE_VIDAS_MAX){ arcade.vidas++; extra = '  ·  ❤ +1 VIDA'; }
-    texto = `✅ RODADA ${cfg.n} VENCIDA!  +${pts} pts${extra}`;
-    arcade.rodada++; rotulo = `RODADA ${arcade.rodada} ▶`; acao = comecarRodada;
+    if(cfg.chefe && !arcade.hardcore && arcade.vidas < ARCADE_VIDAS_MAX){ arcade.vidas++; extra = '  ·  ❤ +1 VIDA'; }
+    texto = `✅ RODADA ${cfg.n} VENCIDA!  +${pts} pts · +${moedas} 🪙${extra}`;
+    conquistasDaRodada(cfg);
+    arcade.rodada++; rotulo = '🛒 IR PARA A LOJA ▶'; acao = abrirLoja;
   } else if(!vencedor){
     texto = `💥 EMPATE! A rodada ${cfg.n} se repete`;
     rotulo = 'JOGAR DE NOVO ▶'; acao = comecarRodada;
@@ -4144,8 +4217,8 @@ function fimDaRodada(vencedor){
     } else {
       fimDeJogo = true;
       const rec = fecharCorridaArcade();
-      texto = `💀 GAME OVER\n${arcade.pontos} pts · rodada ${cfg.n}` + (rec ? '\n🏆 NOVO RECORDE!' : '');
-      rotulo = '🕹️ NOVA CORRIDA';
+      texto = `💀 GAME OVER${arcade.hardcore ? ' · HARDCORE' : ''}\n${arcade.pontos} pts · rodada ${cfg.n}` + (rec ? '\n🏆 NOVO RECORDE!' : '');
+      rotulo = arcade.hardcore ? '☠️ NOVA CORRIDA' : '🕹️ NOVA CORRIDA';
       acao = ()=>{ arcade = null; atualizarHudArcade(); emPartida = false; mostrarInterface();
                    document.getElementById('aviso').classList.remove('on');
                    arcadePendente = true; document.getElementById('selecao').classList.add('on'); montarSelecao(); };
@@ -4162,36 +4235,148 @@ function fimDaRodada(vencedor){
   document.getElementById('aviso').classList.add('on');
 }
 
-// fecha a corrida: guarda o recorde local e manda a pontuação para o ranking (uma vez só)
+// fecha a corrida: guarda o recorde local e manda a pontuação para o ranking (uma vez só).
+// HARDCORE só guarda o recorde no aparelho (o ranking online ainda é só do Arcade).
 function fecharCorridaArcade(){
   if(!arcade || arcade.enviado) return false;
   arcade.enviado = true;
   const novo = guardarRecordeArcade();
-  if(arcade.pontos >= ARCADE_PONTOS_MIN) enviarPontuacao(nomes[0] || 'JOGADOR', arcade.pontos);
+  if(!arcade.hardcore && arcade.pontos >= ARCADE_PONTOS_MIN) enviarPontuacao(nomes[0] || 'JOGADOR', arcade.pontos);
   return novo;
 }
 
 function guardarRecordeArcade(){
   if(!arcade || arcade.pontos <= 0) return false;
+  const chave = arcade.hardcore ? 'hardcoreRecorde' : 'arcadeRecorde';
   let ant = 0;
-  try{ const r = JSON.parse(localStorage.getItem('arcadeRecorde')||'null'); if(r) ant = r.pontos; }catch(e){}
+  try{ const r = JSON.parse(localStorage.getItem(chave)||'null'); if(r) ant = r.pontos; }catch(e){}
   if(arcade.pontos <= ant) return false;
-  try{ localStorage.setItem('arcadeRecorde', JSON.stringify({ pontos:arcade.pontos, rodada:arcade.cfg?arcade.cfg.n:arcade.rodada,
+  try{ localStorage.setItem(chave, JSON.stringify({ pontos:arcade.pontos, rodada:arcade.cfg?arcade.cfg.n:arcade.rodada,
         tanque:TANQUES[arcade.tanque].nome, data:Date.now() })); }catch(e){}
   return true;
-}
-function recordeArcade(){
-  try{ const r = JSON.parse(localStorage.getItem('arcadeRecorde')||'null'); return r; }catch(e){ return null; }
 }
 
 function atualizarHudArcade(){
   const h = document.getElementById('arcadeHud');
   if(!arcade){ h.classList.remove('on'); return; }
-  const cheios = '❤'.repeat(Math.max(0,arcade.vidas)), vazios = '🖤'.repeat(Math.max(0, ARCADE_VIDAS - arcade.vidas));
+  const maxV = arcade.hardcore ? 1 : ARCADE_VIDAS;
+  const cheios = '❤'.repeat(Math.max(0,arcade.vidas)), vazios = '🖤'.repeat(Math.max(0, maxV - arcade.vidas));
   const mel = arcade.melhorias, nm = Math.round(mel.vida/15 + mel.comb/20 + mel.dano/0.08);
-  h.textContent = `RODADA ${arcade.cfg ? arcade.cfg.n : arcade.rodada}${arcade.cfg && arcade.cfg.chefe ? ' 👑' : ''} · ${cheios}${vazios} · ${arcade.pontos} pts` + (nm ? ` · ⭐${nm}` : '');
+  h.textContent = (arcade.hardcore ? '☠️ ' : '') + `RODADA ${arcade.cfg ? arcade.cfg.n : arcade.rodada}${arcade.cfg && arcade.cfg.chefe ? ' 👑' : ''} · ${cheios}${vazios} · ${arcade.pontos} pts · 🪙${arcade.moedas}` + (nm ? ` · ⭐${nm}` : '');
   h.classList.add('on');
 }
+
+/* ---------------- LOJA (entre as rodadas) ---------------- */
+const LOJA_ITENS = [
+  { icone:'❤️', nome:'+15 de vida',        desc:'fica até o fim da corrida', preco:25,
+    ok:()=>true, compra:a=>{ a.melhorias.vida += 15; } },
+  { icone:'⛽', nome:'+20 de combustível', desc:'fica até o fim da corrida', preco:20,
+    ok:()=>true, compra:a=>{ a.melhorias.comb += 20; } },
+  { icone:'💥', nome:'+8% de dano',        desc:'fica até o fim da corrida', preco:35,
+    ok:()=>true, compra:a=>{ a.melhorias.dano += 0.08; } },
+  { icone:'🛡️', nome:'+1 escudo',          desc:'vale na próxima rodada',    preco:15,
+    ok:()=>true, compra:a=>{ a.prox.escudos++; } },
+  { icone:'🛢️', nome:'+1 bombona',         desc:'vale na próxima rodada',    preco:20,
+    ok:()=>true, compra:a=>{ a.prox.bombonas++; } },
+  { icone:'☢️', nome:'+1 NUKE',            desc:'vale na próxima rodada',    preco:60,
+    ok:()=>true, compra:a=>{ a.prox.nukes++; } },
+  { icone:'💖', nome:'+1 vida extra',      desc:'só no Arcade (máx. 5)',     preco:80,
+    ok:a=>!a.hardcore && a.vidas < ARCADE_VIDAS_MAX, compra:a=>{ a.vidas++; } }
+];
+
+function abrirLoja(){
+  document.getElementById('aviso').classList.remove('on');
+  document.getElementById('telaLoja').classList.add('on');
+  document.getElementById('lojaProx').textContent = `RODADA ${arcade.rodada} ▶`;
+  document.getElementById('lojaMsg').textContent = '';
+  desenharLoja();
+}
+function desenharLoja(){
+  document.getElementById('lojaMoedas').textContent = `🪙 ${arcade.moedas} moedas`;
+  const caixa = document.getElementById('lojaItens'); caixa.innerHTML = '';
+  LOJA_ITENS.forEach(it=>{
+    if(arcade.hardcore && it.nome.includes('vida extra')) return;       // hardcore não vende vida extra
+    const b = document.createElement('button');
+    b.className = 'loja-item';
+    const podePagar = arcade.moedas >= it.preco, disponivel = it.ok(arcade);
+    b.disabled = !podePagar || !disponivel;
+    const topo = document.createElement('span'); topo.className = 'li-nome'; topo.textContent = it.icone + ' ' + it.nome;
+    const desc = document.createElement('small'); desc.textContent = disponivel ? it.desc : 'no máximo';
+    const preco = document.createElement('span'); preco.className = 'li-preco'; preco.textContent = '🪙 ' + it.preco;
+    b.append(topo, desc, preco);
+    b.onclick = ()=>{
+      if(arcade.moedas < it.preco || !it.ok(arcade)) return;
+      arcade.moedas -= it.preco; it.compra(arcade); arcade.compras++;
+      som('caixa'); desbloquear('comprador');
+      document.getElementById('lojaMsg').textContent = `✅ Comprou: ${it.nome}`;
+      atualizarHudArcade(); desenharLoja();
+    };
+    caixa.appendChild(b);
+  });
+}
+document.getElementById('lojaProx').onclick = comecarRodada;
+document.getElementById('lojaSair').onclick = ()=>{ document.getElementById('telaLoja').classList.remove('on'); encerrarPartida(); };
+
+/* ---------------- CONQUISTAS ---------------- */
+const CONQUISTAS = [
+  { id:'primeira',  icone:'🥇', nome:'Primeira vitória',   desc:'Vença uma rodada do Arcade' },
+  { id:'chefe1',    icone:'👑', nome:'Caçador de chefe',   desc:'Derrote o 1º chefe (rodada 5)' },
+  { id:'chefe2',    icone:'🐉', nome:'Matador de chefes',  desc:'Derrote o 2º chefe (rodada 10)' },
+  { id:'chefe3',    icone:'🌋', nome:'Lenda do Arcade',    desc:'Derrote o 3º chefe (rodada 15)' },
+  { id:'invicto',   icone:'🔥', nome:'Sequência de fogo',  desc:'Vença 3 rodadas seguidas sem perder vida' },
+  { id:'relampago', icone:'⚡', nome:'Relâmpago',          desc:'Vença uma rodada em 4 turnos ou menos' },
+  { id:'intacto',   icone:'🛡️', nome:'Intocável',          desc:'Vença uma rodada sem tomar dano' },
+  { id:'porumfio',  icone:'😰', nome:'Por um fio',         desc:'Vença uma rodada estando na última vida' },
+  { id:'p500',      icone:'💯', nome:'500 pontos',         desc:'Some 500 pontos em uma corrida' },
+  { id:'p1500',     icone:'🚀', nome:'1500 pontos',        desc:'Some 1500 pontos em uma corrida' },
+  { id:'comprador', icone:'🛒', nome:'Cliente da loja',    desc:'Compre algo na loja' },
+  { id:'estrelas',  icone:'⭐', nome:'Colecionador',       desc:'Pegue 3 caixas ⭐ na mesma corrida' },
+  { id:'hc3',       icone:'☠️', nome:'Hardcore: sobrevivente', desc:'Vença 3 rodadas no HARDCORE' },
+  { id:'hcchefe',   icone:'💀', nome:'Hardcore: chefão',   desc:'Derrote um chefe no HARDCORE' }
+];
+let conquistas = {};
+try{ conquistas = JSON.parse(localStorage.getItem('conquistas') || '{}') || {}; }catch(e){ conquistas = {}; }
+
+function desbloquear(id){
+  if(conquistas[id]) return;
+  const c = CONQUISTAS.find(x => x.id === id); if(!c) return;
+  conquistas[id] = Date.now();
+  try{ localStorage.setItem('conquistas', JSON.stringify(conquistas)); }catch(e){}
+  const t = document.getElementById('toastConq');
+  t.textContent = `🏅 CONQUISTA: ${c.icone} ${c.nome}`;
+  t.classList.add('on'); clearTimeout(desbloquear.timer);
+  desbloquear.timer = setTimeout(()=> t.classList.remove('on'), 3500);
+}
+function conquistasDaRodada(cfg){
+  const eu = jogadores[0];
+  desbloquear('primeira');
+  if(cfg.chefe){ desbloquear('chefe1'); if(cfg.n >= 10) desbloquear('chefe2'); if(cfg.n >= 15) desbloquear('chefe3'); if(arcade.hardcore) desbloquear('hcchefe'); }
+  if(arcade.combo >= 3) desbloquear('invicto');
+  if(arcade.turnos <= 4) desbloquear('relampago');
+  if(eu.vida >= eu.vidaMax) desbloquear('intacto');
+  if(arcade.vidas === 1 && !arcade.hardcore) desbloquear('porumfio');
+  if(arcade.pontos >= 500) desbloquear('p500');
+  if(arcade.pontos >= 1500) desbloquear('p1500');
+  if(arcade.hardcore && cfg.n >= 3) desbloquear('hc3');
+}
+function mostrarConquistas(){
+  const lista = document.getElementById('listaConquistas'); lista.innerHTML = '';
+  const total = CONQUISTAS.length, feitas = CONQUISTAS.filter(c => conquistas[c.id]).length;
+  document.getElementById('conqContagem').textContent = `${feitas} de ${total} conquistas`;
+  CONQUISTAS.forEach(c=>{
+    const ok = !!conquistas[c.id];
+    const li = document.createElement('li'); li.className = ok ? 'feita' : 'trancada';
+    const ic = document.createElement('span'); ic.className = 'cq-ic'; ic.textContent = ok ? c.icone : '🔒';
+    const tx = document.createElement('span'); tx.className = 'cq-tx';
+    const n = document.createElement('b'); n.textContent = c.nome;
+    const d = document.createElement('small'); d.textContent = c.desc;
+    tx.append(n, d); li.append(ic, tx); lista.appendChild(li);
+  });
+}
+document.getElementById('btConquistas').onclick = ()=>{
+  document.getElementById('telaConquistas').classList.add('on'); mostrarConquistas();
+};
+document.getElementById('conqVoltar').onclick = ()=> document.getElementById('telaConquistas').classList.remove('on');
 
 document.getElementById('arcadeProx').onclick = ()=>{ if(arcadeAcao) arcadeAcao(); };
 document.getElementById('arcadeInicio').onclick = ()=>{
@@ -4199,16 +4384,18 @@ document.getElementById('arcadeInicio').onclick = ()=>{
   document.getElementById('aviso').classList.remove('on');
   document.getElementById('telaInicio').classList.add('on');
 };
-document.getElementById('btArcade').onclick = ()=>{
+function abrirSelecaoArcade(hard){
   ligarAudio(); som('caixa');
-  arcadePendente = true; arcade = null; faseAtual = null;
+  arcadePendente = true; arcadeHardcore = hard; arcade = null; faseAtual = null;
   niveis[0] = null; numJogadores = 2;
   if(escolha[0] === null || !tanqueLiberado(escolha[0])) escolha[0] = 0;
   emPartida = false; mostrarInterface();
   document.getElementById('telaInicio').classList.remove('on');
   document.getElementById('selecao').classList.add('on');
   montarSelecao();
-};
+}
+document.getElementById('btArcade').onclick = ()=> abrirSelecaoArcade(false);
+document.getElementById('btHardcore').onclick = ()=> abrirSelecaoArcade(true);
 
 montarSelecao();
 escolha = [0,1,2,3];           // valores provisórios até alguém escolher
