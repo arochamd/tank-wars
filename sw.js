@@ -9,7 +9,7 @@
    Quando mudar algo grande no jogo, aumente o número da VERSAO
    pra jogar fora as cópias velhas.
    ========================================================= */
-const VERSAO = 'tank-wars-v25';
+const VERSAO = 'tank-wars-v26';
 const ARQUIVOS = [
   './',
   './index.html',

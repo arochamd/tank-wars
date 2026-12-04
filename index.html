@@ -583,7 +583,7 @@
 
         <div class="bloco-cred">
           <h4>🎮 O QUE TEM AQUI DENTRO</h4>
-          <p>14 tanques · 33 armas · 6 planetas · 8 fases<br>
+          <p>15 tanques · 34 armas · 6 planetas · 8 fases<br>
           terreno que desmorona · caixas de paraquedas<br>
           computador com 4 níveis · até 4 jogadores<br>
           som gerado na hora · mundo que dá a volta</p>
@@ -662,7 +662,7 @@
   <div class="aviso on" id="telaInicio">
     <div style="width:100%">
       <h1 class="titulao gigante">TANK WARS</h1>
-      <p class="subtitulo">14 tanques · 33 armas · 6 planetas · até 4 jogadores</p>
+      <p class="subtitulo">15 tanques · 34 armas · 6 planetas · até 4 jogadores</p>
       <button class="jogarzao" id="btJogar">JOGAR</button>
       <button class="jogarzao" id="btArcade">ARCADE</button>
       <div class="menu-botoes">
@@ -807,7 +807,9 @@ const ARMAS = [
   { nome:"Gelo Total",  desc:"congela 2 rodadas, não fere", dano:0, raio:70, cor:"#a0e8ff", tipo:"gelototal", usos:3 },
   { nome:"Trado",       desc:"cava um poço fundo",        dano:30, raio:24, cor:"#6b4a2f", tipo:"trado",     usos:3 },
   // ---- índice 33: JERICÓ. Só cai de caixa, como a NUKE. ----
-  { nome:"Jericó", desc:"míssil que se abre em 50", dano:4, raio:20, cor:"#ff6bd6", tipo:"jerico", jerico:true }
+  { nome:"Jericó", desc:"míssil que se abre em 50", dano:4, raio:20, cor:"#ff6bd6", tipo:"jerico", jerico:true },
+  // ---- índice 34: CHUVA DE MÍSSEIS (do Corvo Negro, ideia do Levi) ----
+  { nome:"Chuva de Mísseis", desc:"7 mísseis caem do céu", dano:20, raio:26, cor:"#ff3b3b", tipo:"chuva", usos:2 }
 ];
 // os 50 mísseis pequenos do Jericó: 2 de dano exato cada um
 const MINI_MISSIL = { nome:"Míssil", desc:"", dano:2, raio:12, cor:"#ff6bd6", tipo:"normal", danoFixo:2 };
@@ -941,7 +943,8 @@ const CORES = [
   { nome:"Amarelo",  cor:"#ffd93d", esc:"#c49a08" },
   { nome:"Rosa",     cor:"#ff6bd6", esc:"#b32f92" },
   { nome:"Vermelho", cor:"#ff4d4d", esc:"#a81f1f" },
-  { nome:"Gelo",     cor:"#e8e0f5", esc:"#8d7fb0" }
+  { nome:"Gelo",     cor:"#e8e0f5", esc:"#8d7fb0" },
+  { nome:"Preto",    cor:"#34343e", esc:"#d11a1a" }
 ];
 
 /* =========================================================
@@ -971,7 +974,8 @@ const CONTRA_ATAQUE = {
   Armadilheiro:"Meteoro",      // ataque do céu ignora armadilha no chão
   Sísmico:     "Foguete",      // salta pra longe do terremoto
   Meteoro:     "Glacial",      // congela antes de ele mirar
-  Glacial:     "Canhoneiro"    // mata rápido, antes do gelo pegar
+  Glacial:     "Canhoneiro",   // mata rápido, antes do gelo pegar
+  "Corvo Negro":"Foguete"      // salta pra longe dos mísseis
 };
 
 // Chance do computador esperto realmente pegar o contra-ataque.
@@ -1011,7 +1015,9 @@ const TANQUES = [
   { nome:"Meteoro",      icone:"☄️", desc:"chove pedra do espaço",
     vida:1,   comb:0.9, dano:1.1,  subida:1,   arsenal:[0,30,10,22,12], estilo:'meteoro'},
   { nome:"Glacial",      icone:"🧊", desc:"congela e imobiliza",
-    vida:1.1, comb:1,   dano:0.9,  subida:1.1, arsenal:[0,31,15,7,26],  estilo:'glacial'}
+    vida:1.1, comb:1,   dano:0.9,  subida:1.1, arsenal:[0,31,15,7,26],  estilo:'glacial'},
+  { nome:"Corvo Negro",  icone:"🐦‍⬛", desc:"atirador de elite: pouca vida, tiro forte",
+    vida:0.7, comb:0.9, dano:1.6,  subida:1,   arsenal:[0,13,34,9,21],  estilo:'corvo'}
 ];
 
 /* =========================================================
@@ -1827,6 +1833,22 @@ function atirar(){
     return;
   }
 
+  // Chuva de Mísseis: sete mísseis caem do céu em volta da mira
+  if(ARMAS[armaSel].tipo === 'chuva'){
+    const alvoX = Math.max(30, Math.min(L-30, j.x + j.dir*(potencia/100)*L*0.55));
+    for(let k=0;k<7;k++){
+      balas.push({ x:alvoX + (k-3)*34 + (Math.random()-.5)*16, y:-30 - k*45 - Math.random()*60,
+                   vx:(Math.random()-.5)*0.4, vy:3.2, vx0:0, ventoAcc:0, arma:ARMAS[armaSel],
+                   poder:j.modelo.dano * (hackeado?2.5:1) * (j.bonusDano||1),
+                   dono:vez, filhas:true, saiu:true, rastro:[] });
+    }
+    flutuantes.push({x:alvoX, y:A*0.3, txt:'🚀 CHUVA DE MÍSSEIS!', cor:'#ff3b3b', vida:1.8, tam:36});
+    som('tiro');
+    fase='voando';
+    document.getElementById('atirar').disabled = true;
+    return;
+  }
+
   // Propulsor não atira nada: joga o próprio tanque pra frente
   if(ARMAS[armaSel].tipo === 'propulsor'){
     const destino = Math.max(26, Math.min(L-26, j.x + j.dir*130));
@@ -2559,6 +2581,13 @@ function desenharProjetil(b){
     ctx.fillStyle=c; ctx.fillRect(-22,-1.6,30,3.2);
     ctx.fillStyle='#fff'; ctx.fillRect(-4,-1,12,2);
   }
+  else if(esc==='chuva'){                        // míssil caindo de ponta-cabeça
+    ctx.rotate(ang); chama(14);
+    ctx.fillStyle=c;
+    ctx.beginPath(); ctx.roundRect(-8,-2.6,16,5.2,2.5); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(11,0); ctx.lineTo(6,3.4); ctx.lineTo(6,-3.4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#222'; ctx.fillRect(-8,-1,5,2);
+  }
   else if(esc==='duplo'){                        // dois dardinhos juntos
     ctx.rotate(ang); chama(11);
     ctx.fillStyle=c;
@@ -2880,6 +2909,17 @@ function desenharTanque(j, ativo){
     ctx.beginPath(); ctx.ellipse(-15,-28,6,4,-0.5,0,7); ctx.fill();
     torre(8,-31,10);
     alturaTorre=-26; comprimento=32; grossura=5; break;
+
+  case 'corvo':                 // atirador de elite: casco baixo, cano longo, luneta
+    esteira(22,11,4);
+    casco(20,-11,13,-21);
+    ctx.fillStyle=j.corEsc;
+    ctx.beginPath(); ctx.moveTo(-6*D,-21); ctx.lineTo(-18*D,-32); ctx.lineTo(-10*D,-21); ctx.closePath(); ctx.fill();   // asa
+    ctx.beginPath(); ctx.moveTo(-14*D,-16); ctx.lineTo(-27*D,-22); ctx.lineTo(-20*D,-11); ctx.closePath(); ctx.fill();   // cauda
+    torre(10,-31,10);
+    ctx.fillStyle='#ff3b3b'; ctx.beginPath(); ctx.arc(4*D,-27,2.2,0,7); ctx.fill();          // olho
+    ctx.fillStyle='#222'; ctx.fillRect(-2,-39,10,4);                                          // luneta
+    alturaTorre=-27; comprimento=52; grossura=5; break;
 
   case 'fortaleza':             // paredão blindado
     esteira(30,17,9);
