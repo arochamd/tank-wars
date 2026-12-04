@@ -170,6 +170,7 @@
     pointer-events:none;font-family:'Bungee',cursive;font-size:12px;letter-spacing:.5px;color:#fff3c4;
     background:rgba(18,10,38,.78);border:2px solid #ffd93d;border-radius:999px;padding:4px 14px;white-space:nowrap}
   body.jogando #arcadeHud.on{display:block}
+  body.celular #arcadeHud{top:48px;font-size:11px;padding:3px 12px}
   .aviso-progresso{font-size:12px;color:#b9a7e0;margin:0 0 12px;font-style:italic}
   .recado-ia{margin-bottom:8px}
   .trocar{font-size:11px;padding:5px 9px;background:#0e0620;border:1px dashed #8d7fb0;color:#c9bce8;width:100%}
@@ -340,7 +341,7 @@
   body.celular .sandbar .destaque{font-size:11px}
 
   /* placar fininho por cima da arena */
-  body.celular .placar{position:fixed;top:4px;left:56px;right:56px;width:auto;z-index:6;
+  body.celular .placar{position:fixed;top:4px;left:calc(max(6px, env(safe-area-inset-left)) + 50px);right:calc(max(6px, env(safe-area-inset-right)) + 50px);width:auto;z-index:6;
     margin:0;gap:5px;pointer-events:none}
   body.celular .jogador{padding:3px 7px;border-radius:9px;border-width:2px;
     background:rgba(44,26,77,.72);backdrop-filter:blur(3px)}
